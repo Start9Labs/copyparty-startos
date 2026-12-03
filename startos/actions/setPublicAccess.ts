@@ -8,7 +8,7 @@ export const inputSpec = InputSpec.of({
   publicRead: Value.toggle({
     name: i18n('Allow Public Downloads'),
     description: i18n(
-      'When enabled, anyone who can reach copyparty may browse and download your files without signing in. Uploading, renaming, and deleting always require the admin password.',
+      'When enabled, anyone who can reach copyparty may browse and download your files without signing in. Uploading, renaming, and deleting always require the admin password. Shared volumes always require signing in.',
     ),
     default: false,
   }),

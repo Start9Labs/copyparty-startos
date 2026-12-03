@@ -1,6 +1,6 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
-import { adminUsername, configPath, dataPath } from '../utils'
+import { adminUsername, configPath, dataPath, shareRoot } from '../utils'
 
 const shape = z.looseObject({
   adminPassword: z.string().nullable().catch(null),
@@ -22,7 +22,7 @@ function toFile({ adminPassword, publicRead, sharing }: Config): string {
 # To add your own settings, create another .conf file in this directory.
 
 [global]
-${sharing ? '  shr: /shares\n' : ''}  http-only
+${sharing ? `  shr: /${shareRoot}\n` : ''}  http-only
   xff-src: 127.0.0.0/8, ::1/128, 10.0.3.1/32, fd00:3::1/128
   rproxy: -1
   xf-proto-fb: http
@@ -60,3 +60,23 @@ export const copypartyConf = FileHelper.raw(
   fromFile,
   (data) => shape.parse(data),
 )
+
+/**
+ * Volume sections for mounted shared volumes, each read from the environment
+ * variable `env` names. Only the admin account gains access.
+ */
+export function sharedVolumesConfText(
+  volumes: { id: string; folder: string; env: string; readonly: boolean }[],
+): string {
+  return volumes
+    .map(
+      ({ id, folder, env, readonly }) => `[/${folder}]
+  \${${env}}
+  accs:
+    ${readonly ? 'r.a' : 'A'}: ${adminUsername}
+  flags:
+    hist: ${configPath}/hists/shared-volumes/${id}
+`,
+    )
+    .join('\n')
+}

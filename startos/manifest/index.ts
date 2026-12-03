@@ -14,6 +14,7 @@ export const manifest = setupManifest({
   donationUrl: 'https://github.com/sponsors/9001',
   description: { short, long },
   volumes: ['data', 'config'],
+  sharedVolumes: true,
   images: {
     copyparty: {
       source: {

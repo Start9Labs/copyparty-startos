@@ -36,3 +36,5 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 - **Keep the image running as root, or add a `chown` oneshot for the mounted volumes.** Under a non-root user copyparty does not fail: it writes its salts and filekeys to the ephemeral overlay, where they reset on every restart.
 - **After changing the renderer in `startos/fileModels/copyparty.conf.ts`, read copyparty's startup log** — it prints the volume and permission table it parsed from the generated config.
+- **Never derive anything copyparty stores from a shared volume's name.** Its index lives under `hists/shared-volumes/<id>`, and `startos/shared-volumes.json` maps ids to the folder `shares.db` uses; a rename would otherwise orphan the index and send share links into whichever volume takes the old name.
+- **Never write a shared volume's name or path into a copyparty config line.** StartOS allows any character but `/`; the generated section reads its path from `STARTOS_SHARED_VOLUME_<n>`, and `sharedVolumeFolder` decides the folder name.
