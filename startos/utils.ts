@@ -24,7 +24,8 @@ export function sharedVolumeFolders(grants: T.GrantedSharedVolume[]) {
       .replace(/[\x00-\x1f\x7f$\\]/g, '_')
       .replace(/ {2}#/g, '  _')
       .trim()
-    const verbatim = clean === name && !name.startsWith('.') && name !== shareRoot
+    const verbatim =
+      clean === name && !name.startsWith('.') && name !== shareRoot
     return { grant, clean, verbatim }
   })
   const assigned = new Set(

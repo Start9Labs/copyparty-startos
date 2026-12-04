@@ -1,5 +1,8 @@
 import { mkdir, readdir, symlink } from 'node:fs/promises'
-import { copypartyConf, sharedVolumesConfText } from './fileModels/copyparty.conf'
+import {
+  copypartyConf,
+  sharedVolumesConfText,
+} from './fileModels/copyparty.conf'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {

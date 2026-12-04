@@ -84,8 +84,8 @@ copyparty declares `sharedVolumes: true`, so the user can grant it StartOS share
 
 One model, bound to `/cfg/00-startos.conf`, and every value in it except three is fixed.
 
-| File             | Format                               | Modelled               | Written by                |
-| ---------------- | ------------------------------------ | ---------------------- | ------------------------- |
+| File              | Format                               | Modelled               | Written by                |
+| ----------------- | ------------------------------------ | ---------------------- | ------------------------- |
 | `00-startos.conf` | copyparty's own indented text format | Yes — `FileHelper.raw` | Install, and every action |
 
 copyparty's config is a bespoke format, not YAML, despite the modeline upstream puts in its examples — so the model is a `FileHelper.raw` with a hand-written renderer and parser rather than a schema over a standard encoding.
