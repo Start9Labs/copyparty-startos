@@ -8,7 +8,7 @@ export const inputSpec = InputSpec.of({
   publicRead: Value.toggle({
     name: i18n('Allow Public Downloads'),
     description: i18n(
-      'When enabled, anyone who can reach copyparty may browse and download your files without signing in. Uploading, renaming, and deleting always require the admin password. Shared volumes always require signing in.',
+      'When enabled, anyone who can reach copyparty may browse and download files from its own storage without signing in. This setting does not apply to StartOS shared volumes.',
     ),
     default: false,
   }),

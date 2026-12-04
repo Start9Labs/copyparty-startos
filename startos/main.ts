@@ -1,19 +1,14 @@
-import { lstat } from 'node:fs/promises'
-import { T } from '@start9labs/start-sdk'
-import {
-  copypartyConf,
-  sharedVolumesConfText,
-} from './fileModels/copyparty.conf'
-import { sharedVolumesJson } from './fileModels/sharedVolumes.json'
+import { mkdir, readdir, symlink } from 'node:fs/promises'
+import { copypartyConf, sharedVolumesConfText } from './fileModels/copyparty.conf'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   mounts,
-  parkedFolder,
-  sharedVolumeFolder,
+  sharedVolumeFolders,
+  sharedVolumeLink,
+  sharedVolumeLinks,
   sharedVolumePath,
   sharedVolumesConf,
-  sharesDb,
   uiPort,
 } from './utils'
 
@@ -33,64 +28,70 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   // Granting, revoking, renaming or changing a volume re-runs main.
   const grants = await sdk.getSharedVolumes(effects).const()
-  const served: (T.GrantedSharedVolume & { folder: string })[] = []
+  const folders = sharedVolumeFolders(grants)
+  const dataEntries = new Set(
+    folders.length ? await readdir(sdk.volumes.data.path) : [],
+  )
+  const mounted: typeof folders = []
   const offline: string[] = []
   const shadowing: string[] = []
-  for (const grant of grants) {
-    const folder = sharedVolumeFolder(grant)
-    // A volume at an existing folder of copyparty's own storage would hide it.
-    if (await exists(sdk.volumes.data.subpath(folder))) {
-      shadowing.push(grant.name)
+  for (const volume of folders) {
+    if (dataEntries.has(volume.folder)) {
+      shadowing.push(volume.name)
       continue
     }
     const outcome = await subcontainer.tryMountSharedVolume({
-      id: grant.id,
-      mountpoint: sharedVolumePath(grant.name),
-      readonly: grant.readonly,
+      id: volume.id,
+      mountpoint: sharedVolumePath(volume.name),
+      readonly: volume.readonly,
     })
-    if (outcome.kind === 'unavailable') offline.push(grant.name)
-    else served.push({ ...grant, folder })
+    if (outcome.kind === 'unavailable') offline.push(volume.name)
+    else mounted.push(volume)
   }
 
-  const env = (i: number) => `STARTOS_SHARED_VOLUME_${i}`
-  if (served.length) {
-    await subcontainer.writeFile(
-      sharedVolumesConf,
-      sharedVolumesConfText(served.map((v, i) => ({ ...v, env: env(i) }))),
-    )
+  if (mounted.length) {
+    await mkdir(await subcontainer.subpath(sharedVolumeLinks), {
+      recursive: true,
+    })
+    for (const { id, name } of mounted) {
+      await symlink(
+        sharedVolumePath(name),
+        await subcontainer.subpath(sharedVolumeLink(id)),
+      )
+    }
   }
 
-  const known =
-    (await sharedVolumesJson.read((s) => s.shareFolders).once()) ?? {}
-  const shareFolders = Object.fromEntries(
-    [...new Set([...Object.keys(known), ...grants.map((g) => g.id)])].map(
-      (id) => [id, served.find((v) => v.id === id)?.folder ?? parkedFolder(id)],
-    ),
-  )
+  let served: typeof mounted = []
+  let hiddenByShares: string[] = []
 
   return sdk.Daemons.of(effects)
     .addOneshot('share-links', {
       subcontainer,
       exec: {
-        fn: async (subcontainer) => {
-          await subcontainer.execFail(
-            [
-              'python3',
-              '/assets/move-share-links.py',
-              JSON.stringify({
-                db: sharesDb,
-                moves: Object.fromEntries(
-                  Object.entries(known).map(([id, old]) => [
-                    old,
-                    shareFolders[id],
-                  ]),
+        fn: async (subcontainer, abort) => {
+          const { stdout } = await subcontainer.execFail(
+            ['python3', '/assets/move-share-links.py'],
+            {
+              input: JSON.stringify(
+                Object.fromEntries(
+                  mounted.map(({ id, folder }) => [id, folder]),
                 ),
-                served: served.map((v) => v.folder),
-              }),
-            ],
-            { timeout: null },
+              ),
+              timeout: null,
+              abort,
+            },
           )
-          await sharedVolumesJson.merge(effects, { shareFolders })
+          const selected = new Set<string>(JSON.parse(stdout.toString()))
+          served = mounted.filter(({ id }) => selected.has(id))
+          hiddenByShares = mounted
+            .filter(({ id }) => !selected.has(id))
+            .map(({ name }) => name)
+          if (mounted.length) {
+            await subcontainer.writeFile(
+              sharedVolumesConf,
+              sharedVolumesConfText(served),
+            )
+          }
           return null
         },
       },
@@ -99,15 +100,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('primary', {
       subcontainer,
       exec: {
-        command: served.length
+        command: mounted.length
           ? sdk.useEntrypoint(['-c', sharedVolumesConf])
           : sdk.useEntrypoint(),
-        env: {
-          PYTHONUNBUFFERED: '1',
-          ...Object.fromEntries(
-            served.map((v, i) => [env(i), sharedVolumePath(v.name)]),
-          ),
-        },
+        env: { PYTHONUNBUFFERED: '1' },
       },
       ready: {
         display: i18n('Web Interface'),
@@ -140,13 +136,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
             ready: {
               display: i18n('Shared Volumes'),
               gracePeriod: 0,
-              // Settled when the volumes were mounted.
+              // Reports the startup selection, not ongoing reachability.
               trigger: async function* () {
                 yield
               },
-              fn: () => sharedVolumesHealth(served, offline, shadowing),
+              fn: () =>
+                sharedVolumesHealth(served, offline, [
+                  ...shadowing,
+                  ...hiddenByShares,
+                ]),
             },
-            requires: [],
+            requires: ['primary'],
           }
         : null,
     )
@@ -177,11 +177,4 @@ function sharedVolumesHealth(
         message: [...problems, shown].filter(Boolean).join('. '),
       }
     : { result: 'success' as const, message: shown ?? '' }
-}
-
-async function exists(path: string) {
-  return lstat(path).then(
-    () => true,
-    () => false,
-  )
 }

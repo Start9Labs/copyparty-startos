@@ -27,7 +27,7 @@ const dict = {
   'Public Access': 12,
   'Choose whether visitors can browse and download your files without signing in': 13,
   'Allow Public Downloads': 14,
-  'When enabled, anyone who can reach copyparty may browse and download your files without signing in. Uploading, renaming, and deleting always require the admin password. Shared volumes always require signing in.': 15,
+  'When enabled, anyone who can reach copyparty may browse and download files from its own storage without signing in. This setting does not apply to StartOS shared volumes.': 15,
 
   // actions/setSharing.ts
   'Share Links': 18,

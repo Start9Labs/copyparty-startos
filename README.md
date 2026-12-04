@@ -50,7 +50,7 @@ The `ac` edition bundles FFmpeg and Pillow, which is what makes image, video and
 
 The entrypoint applies a bootstrap config baked into the image — `chdir: /w` and `no-crt` — and ends with `% /cfg`, which includes every `*.conf` file in that directory in alphabetical order. That include is what loads the package's own config, and it is also the escape hatch described under [File Models](#file-models).
 
-Because the container runs as root, mounted volumes need no ownership fixup and there is no `chown` oneshot. The one environment variable set is `PYTHONUNBUFFERED=1`, so copyparty's log reaches the service log as it is written; everything else is driven by the generated config file.
+The container runs as root and needs no ownership fixup for its mounts. `PYTHONUNBUFFERED=1` sends copyparty's log to the service log as it is written.
 
 ## Volume and Data Layout
 
@@ -71,23 +71,22 @@ The config also sets `df: 4`, reserving 4 GiB on the data volume; uploads are re
 
 copyparty declares `sharedVolumes: true`, so the user can grant it StartOS shared volumes — internal folders, attached drives or network shares — read-only or read/write. Requires StartOS 0.4.3 or later.
 
-- **Mount.** Each granted volume is mounted at `/mnt/volumes/<volume name>`, the path every package uses for it, read-only or writable as granted. `main` reads the grants with `.const()`, so granting, revoking, renaming or changing the access of a volume restarts copyparty. An offline volume is skipped rather than failing the start.
-- **Folder.** Each mounted volume becomes a copyparty volume at `/<volume name>`, beside the top-level folders of the `data` volume. A name copyparty's config or URLs cannot carry verbatim — one containing a control character, `$`, `\`, two spaces before a `#`, leading or trailing whitespace, a leading `.`, or exactly `shares` — appears instead as a cleaned-up name followed by `-<volume id>`. Distinct volumes never share a folder.
-- **Shadowing.** A volume whose folder name matches an existing file or folder at the top of the `data` volume is not shown: it would hide that folder. The `Shared Volumes` health check names it; renaming either one clears it.
-- **Access.** Only `admin` gains access: `A` (everything) on a read/write grant, `r.a` (read, see dotfiles, admin views) on a read-only one. Public Access's anonymous read covers only the `data` volume, and accounts added in a custom config get nothing on a shared volume. copyparty refuses a second definition of the same folder, so a custom config cannot widen a shared volume's `accs:`; an extra account can only be given a volume of its own at a subfolder, such as `[/bob-media]` at `/mnt/volumes/Media/bob`.
-- **What read/write allows.** Through the admin account, anything copyparty can do to files: upload, overwrite, rename, move and delete, over the Web UI or WebDAV, and through any share link created with upload permission. Other services granted the same volume see the changes immediately.
-- **Config.** The volume sections are generated on every start into `/etc/startos-shared-volumes.conf` inside the container and passed to copyparty with an extra `-c`; nothing about them is written to `/cfg`. Each section reads its path from a `STARTOS_SHARED_VOLUME_<n>` environment variable, so the volume name never has to survive copyparty's config parser.
-- **Index.** Each volume's search index and thumbnails go to `/cfg/hists/shared-volumes/<volume id>`, keyed by id so a rename keeps them. `e2dsa` indexes and hashes every file on a newly granted volume; on a large network share the first scan can take hours and uploads to that volume wait for it.
-- **Renames and share links.** `/cfg/startos/shared-volumes.json` records, by volume id, the folder that volume's share links point at. The `share-links` oneshot rewrites `shares.db` before copyparty starts: a renamed volume's links follow it; a revoked, offline or hidden volume's links are parked under `.startos-unmounted/<id>` and come back when it is served again; and a link under a newly served folder that belonged to no volume (it pointed at a since-deleted folder of the `data` volume) is moved under `.startos-detached/` so it can never open the volume's files.
+- **Mount.** Copyparty mounts granted volumes read-only or writable as granted at `/mnt/volumes/<volume name>`. `main` reads the grants with `.const()`, so granting, revoking, renaming or changing access restarts copyparty. An offline volume is skipped rather than failing the start.
+- **Folder.** Each served volume appears at `/<volume name>`, beside the top-level folders of the `data` volume. Names containing a control character, `$`, `\`, two spaces before a `#`, leading or trailing whitespace, a leading `.`, or exactly `shares` use a cleaned-up name with the volume ID appended. If that alias collides with another grant's folder, it also gets a number.
+- **Shadowing.** A volume is not shown if its folder would hide a `data` entry or coincide with a custom share-link root. The `Shared Volumes` health check names it. Change one of the names and restart copyparty.
+- **Access.** Only `admin` gains direct access: `A` (everything) on a read/write grant, `r.a` (read, see dotfiles, admin views) on a read-only one. Public Access's anonymous read covers only the `data` volume. An explicit share link can grant access without sign-in. Custom accounts get no access by default; giving one access requires a separate volume definition with its own source and permissions.
+- **What read/write allows.** Admin can upload, overwrite, rename, move and delete files over the Web UI or WebDAV. A share link can allow uploads if its creator grants that permission. Other services granted the same volume see the changes immediately.
+- **Config.** The `share-links` oneshot writes `/etc/startos-shared-volumes.conf` in the container. The volume sections use `/run/copyparty-shared-volumes/<volume id>` symlinks to the canonical mounts. The filesystem paths in the config need no environment expansion.
+- **Index.** Each volume's search index and thumbnails go to `/cfg/hists/shared-volumes/<volume id>`, keyed by ID so a rename keeps them. `e2dsa` indexes and hashes every file on a newly granted volume; uploads to that volume wait until the scan finishes.
+- **Renames and share links.** The `share-links` oneshot updates the links and their folder-to-volume assignments in one transaction in copyparty's configured share database. Links follow the same volume ID on rename and cannot resolve while that volume is offline, hidden or revoked. A link to deleted `data` files stays disabled if a new shared volume takes the old folder name.
 
 ## File Models
 
 One model, bound to `/cfg/00-startos.conf`, and every value in it except three is fixed.
 
-| File                          | Format                               | Modelled                | Written by                |
-| ----------------------------- | ------------------------------------ | ----------------------- | ------------------------- |
-| `00-startos.conf`             | copyparty's own indented text format | Yes — `FileHelper.raw`  | Install, and every action |
-| `startos/shared-volumes.json` | JSON                                 | Yes — `FileHelper.json` | The `share-links` oneshot |
+| File             | Format                               | Modelled               | Written by                |
+| ---------------- | ------------------------------------ | ---------------------- | ------------------------- |
+| `00-startos.conf` | copyparty's own indented text format | Yes — `FileHelper.raw` | Install, and every action |
 
 copyparty's config is a bespoke format, not YAML, despite the modeline upstream puts in its examples — so the model is a `FileHelper.raw` with a hand-written renderer and parser rather than a schema over a standard encoding.
 
@@ -142,9 +141,9 @@ Generates a new random password for the `admin` account. Run it when the install
 
 ### Public Access
 
-Turns anonymous read on or off. Off, only the admin account can reach anything; on, anyone who can reach the address may browse and download without signing in. Uploading, renaming and deleting always require the admin password.
+Turns anonymous read on or off for copyparty's own storage. When on, anyone who can reach the address may browse and download those files without signing in.
 
-- **What it changes:** the `accs:` block of the `/` volume — `A: admin` alone when off, plus `r: *` when on. Shared volumes are never public.
+- **What it changes:** the `accs:` block of the `/` volume — `A: admin` alone when off, plus `r: *` when on. This action never changes access to shared volumes.
 - **Availability:** any status.
 - **Cost:** seconds, then a restart.
 - **Repeat safety:** idempotent and reversible; the form is pre-filled with the current value.
@@ -181,7 +180,7 @@ The daemon's check, plus one for shared volumes.
 | `primary`        | "Web Interface"  | `GET /` on the local port, 2xx required                     |
 | `shared-volumes` | "Shared Volumes" | Present while any volume is granted; set once at each start |
 
-`shared-volumes` succeeds with the folders the granted volumes appear as. It fails, still naming those, when a volume is offline or hidden by a folder of the same name; copyparty keeps serving everything else.
+Once the Web Interface is ready, `shared-volumes` lists the folders selected for serving and fails if a grant is offline or its folder name conflicts with an existing entry.
 
 The status code carries the diagnosis, which is why the check asserts one rather than merely reaching the port. copyparty answers `/` with a login splash at 200 whether or not the caller is authenticated and whether or not public access is on, but returns **500** when it finds no `.conf` file in `/cfg` at all and trips its failsafe, denying every request rather than defaulting to open. A failing check therefore means the process is down, or up and refusing to serve — and the second case is recoverable by re-running Set Admin Password, which rewrites the config.
 
@@ -197,7 +196,7 @@ Both volumes are copied wholesale — there is no database to dump, since copypa
 
 Note the size implication: `data` is the whole file tree, so the backup is as large as what you have stored.
 
-**Shared volumes are not in copyparty's backup.** StartOS backs them up, if at all, as their own items. The backup keeps their search index and the record of their share links. A shared volume restored by StartOS is a new volume with a new id: grant it again, and its old share links stay parked.
+**Shared volumes are not in copyparty's backup.** Back them up separately in StartOS. The service backup keeps their search index and the default share database. Restoring a shared volume creates a new volume ID; regranting the restored volume does not reactivate the old share links.
 
 ## Limitations and Differences
 
@@ -206,7 +205,7 @@ Note the size implication: `data` is the whole file tree, so the backup is as la
 3. **Uploads are refused when the data volume has less than 4 GiB free**, and are briefly refused at every startup while the index scan runs. Both come from settings the package turns on (`df`, `-e2dsa`/`-e2ts`) that upstream leaves off.
 4. **The `admin` account is the only one the package manages.** Accounts added through a custom config are outside its reach: it will not create, rotate or report on them, and they can't be granted access to `[/]`, which only `00-startos.conf` declares.
 5. **No riscv64 build.** x86_64 and aarch64 only.
-6. **Shared volumes are admin-only.** Neither Public Access nor custom accounts reach them; see [Shared Volumes](#shared-volumes).
+6. **Shared volumes are admin-only by default.** Public Access does not apply to them; see [Shared Volumes](#shared-volumes).
 
 ---
 
@@ -223,12 +222,11 @@ subcontainers:
 volumes:
   data: /w
   config: /cfg
-shared_volumes: /mnt/volumes/<name> # served at /<name>, admin only
+shared_volumes: /mnt/volumes/<name> # admin-only direct access
 file_models:
   - /cfg/00-startos.conf
-  - /cfg/startos/shared-volumes.json
 startos_managed_env_vars:
-  - STARTOS_SHARED_VOLUME_<n> # mount path of each served shared volume
+  - PYTHONUNBUFFERED
 dependencies: []
 interfaces:
   ui: { type: ui, port: 3923 } # web UI and WebDAV on the same port

@@ -8,29 +8,39 @@ export const configPath = '/cfg'
 export const adminUsername = 'admin'
 
 export const shareRoot = 'shares'
-export const sharesDb = `${configPath}/copyparty/shares.db`
 
 /** Other packages mount the same volume at the same path. */
 export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
 
 export const sharedVolumesConf = '/etc/startos-shared-volumes.conf'
+export const sharedVolumeLinks = '/run/copyparty-shared-volumes'
+export const sharedVolumeLink = (id: string) => `${sharedVolumeLinks}/${id}`
 
-/**
- * The copyparty folder a shared volume appears as: its name, unless copyparty's
- * config or URLs cannot carry the name, which then gains the volume id.
- * Distinct volumes never share a folder.
- */
-export function sharedVolumeFolder({ id, name }: T.GrantedSharedVolume) {
-  const clean = name
-    .replace(/[\x00-\x1f\x7f$\\]/g, '_')
-    .replace(/ {2}#/g, '  _')
-    .trim()
-  const verbatim = clean === name && !name.startsWith('.') && name !== shareRoot
-  return verbatim ? name : `${clean.replace(/^\./, '_') || 'volume'}-${id}`
+/** Assigns distinct folders without taking another grant's verbatim name. */
+export function sharedVolumeFolders(grants: T.GrantedSharedVolume[]) {
+  const names = grants.map((grant) => {
+    const { name } = grant
+    const clean = name
+      .replace(/[\x00-\x1f\x7f$\\]/g, '_')
+      .replace(/ {2}#/g, '  _')
+      .trim()
+    const verbatim = clean === name && !name.startsWith('.') && name !== shareRoot
+    return { grant, clean, verbatim }
+  })
+  const assigned = new Set(
+    names.filter(({ verbatim }) => verbatim).map(({ grant }) => grant.name),
+  )
+
+  return names.map(({ grant, clean, verbatim }) => {
+    if (verbatim) return { ...grant, folder: grant.name }
+
+    const base = `${clean.replace(/^\./, '_') || 'volume'}-${grant.id}`
+    let folder = base
+    for (let n = 2; assigned.has(folder); n++) folder = `${base} (${n})`
+    assigned.add(folder)
+    return { ...grant, folder }
+  })
 }
-
-/** Where share links point while their volume is not served. */
-export const parkedFolder = (id: string) => `.startos-unmounted/${id}`
 
 export const randomPassword = {
   charset: 'a-z,A-Z,1-9',

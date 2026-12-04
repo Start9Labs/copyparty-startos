@@ -1,6 +1,12 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
-import { adminUsername, configPath, dataPath, shareRoot } from '../utils'
+import {
+  adminUsername,
+  configPath,
+  dataPath,
+  sharedVolumeLink,
+  shareRoot,
+} from '../utils'
 
 const shape = z.looseObject({
   adminPassword: z.string().nullable().catch(null),
@@ -61,20 +67,17 @@ export const copypartyConf = FileHelper.raw(
   (data) => shape.parse(data),
 )
 
-/**
- * Volume sections for mounted shared volumes, each read from the environment
- * variable `env` names. Only the admin account gains access.
- */
 export function sharedVolumesConfText(
-  volumes: { id: string; folder: string; env: string; readonly: boolean }[],
+  volumes: { id: string; folder: string; readonly: boolean }[],
 ): string {
   return volumes
     .map(
-      ({ id, folder, env, readonly }) => `[/${folder}]
-  \${${env}}
+      ({ id, folder, readonly }) => `[/${folder}]
+  ${sharedVolumeLink(id)}
   accs:
     ${readonly ? 'r.a' : 'A'}: ${adminUsername}
   flags:
+    nospawn
     hist: ${configPath}/hists/shared-volumes/${id}
 `,
     )
