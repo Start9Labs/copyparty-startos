@@ -76,9 +76,9 @@ copyparty declares `sharedVolumes: true`, so the user can grant it StartOS share
 - **Shadowing.** A volume is not shown if its folder would hide a `data` entry or coincide with a custom share-link root. The `Shared Volumes` health check names it. Change one of the names and restart copyparty.
 - **Access.** Only `admin` gains direct access: `A` (everything) on a read/write grant, `r.a` (read, see dotfiles, admin views) on a read-only one. Public Access's anonymous read covers only the `data` volume. An explicit share link can grant access without sign-in. Custom accounts get no access by default; giving one access requires a separate volume definition with its own source and permissions.
 - **What read/write allows.** Admin can upload, overwrite, rename, move and delete files over the Web UI or WebDAV. A share link can allow uploads if its creator grants that permission. Other services granted the same volume see the changes immediately.
-- **Config.** The `share-links` oneshot writes `/etc/startos-shared-volumes.conf` in the container. The volume sections use `/run/copyparty-shared-volumes/<volume id>` symlinks to the canonical mounts. The filesystem paths in the config need no environment expansion.
-- **Index.** Each volume's search index and thumbnails go to `/cfg/hists/shared-volumes/<volume id>`, keyed by ID so a rename keeps them. `e2dsa` indexes and hashes every file on a newly granted volume; uploads to that volume wait until the scan finishes.
-- **Renames and share links.** The `share-links` oneshot updates the links and their folder-to-volume assignments in one transaction in copyparty's configured share database. Links follow the same volume ID on rename and cannot resolve while that volume is offline, hidden or revoked. A link to deleted `data` files stays disabled if a new shared volume takes the old folder name.
+- **Config.** The `shared-volume-state` oneshot writes `/etc/startos-shared-volumes.conf` in the container. The volume sections use `/run/copyparty-shared-volumes/<volume id>` symlinks to the canonical mounts. The filesystem paths in the config need no environment expansion.
+- **Index and unfinished uploads.** Both `hist` and `dbpath` are set to `/cfg/hists/shared-volumes/<volume id>`. The index, thumbnails and upload snapshot stay with the volume ID. At startup, the oneshot updates saved upload URLs in `up2k.snap` to the folder being served. `e2dsa` indexes and hashes every file on a newly granted volume; uploads to that volume wait until the scan finishes.
+- **Renames and share links.** Before serving share links, the oneshot updates them and their folder-to-volume assignments in one transaction in copyparty's configured share database. Links follow the same volume ID on rename and cannot resolve while that volume is offline, hidden or revoked. A link to deleted `data` files stays disabled if a new shared volume takes the old folder name.
 
 ## File Models
 
@@ -237,7 +237,7 @@ actions:
 tasks:
   - { action: set-admin-password, severity: critical }
 oneshots:
-  - share-links # repoints share links when shared-volume folders move
+  - shared-volume-state # reconciles share links and unfinished uploads before startup
 health_checks:
   - primary # the daemon's ready check, displayed "Web Interface"
   - shared-volumes # while any volume is granted

@@ -1,9 +1,12 @@
 import argparse
+import gzip
 import json
 import os
 import sqlite3
 import sys
 from contextlib import closing, redirect_stdout
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from types import SimpleNamespace
 
 from copyparty.__main__ import CFG_DEF, E, add_share, expand_cfg, init_E
@@ -67,13 +70,15 @@ def reconcile(db_path, folders):
         db.executemany("insert into startos_share_folders values (?, ?)", folders.items())
 
 
-def sync(args, folders):
+def sync_share_links(args, folders):
+    if not args.shr:
+        return
     try:
         size = os.path.getsize(args.shr_db)
     except FileNotFoundError:
         size = 0
     if not size:
-        if not args.shr or not folders:
+        if not folders:
             return
         from copyparty.svchub import SvcHub
 
@@ -81,17 +86,47 @@ def sync(args, folders):
     reconcile(args.shr_db, folders)
 
 
+def sync_upload_snapshot(path, folder):
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            snapshot = json.load(source)
+    except FileNotFoundError:
+        return
+
+    registry = snapshot.get("registry", snapshot)
+    changed = False
+    for job in registry.values():
+        # Copyparty rebinds the physical path, not the saved upload URL.
+        if job.get("vtop") != folder:
+            job["vtop"] = folder
+            changed = True
+    if not changed:
+        return
+
+    with NamedTemporaryFile(dir=path.parent, delete=False) as output:
+        tmp = Path(output.name)
+        try:
+            with gzip.open(output, "wt", encoding="utf-8") as stream:
+                json.dump(snapshot, stream)
+            output.flush()
+            os.fsync(output.fileno())
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
 def main():
     mounted = json.load(sys.stdin)
     with redirect_stdout(sys.stderr):
         args = share_settings()
         share_root = args.shr.strip("/")
-        folders = {
-            volume_id: name
-            for volume_id, name in mounted.items()
-            if name != share_root
-        }
-        sync(args, folders)
+        folders = {}
+        for volume_id, volume in mounted.items():
+            folder = volume["folder"]
+            if folder != share_root:
+                sync_upload_snapshot(Path(volume["history"]) / "up2k.snap", folder)
+                folders[volume_id] = folder
+        sync_share_links(args, folders)
     print(json.dumps(list(folders)))
 
 

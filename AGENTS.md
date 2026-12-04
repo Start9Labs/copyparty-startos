@@ -36,5 +36,5 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 - **Keep the image running as root, or add a `chown` oneshot for the mounted volumes.** Under a non-root user copyparty does not fail: it writes its salts and filekeys to the ephemeral overlay, where they reset on every restart.
 - **After changing the renderer in `startos/fileModels/copyparty.conf.ts`, read copyparty's startup log** — it prints the volume and permission table it parsed from the generated config.
-- **When bumping the image, check `assets/move-share-links.py` against its shares schema and config parser.** Parked links depend on copyparty rejecting a NUL in `vp` before resolving the root volume.
+- **When bumping the image, check `assets/sync-volume-state.py` against its config parser, shares schema and upload snapshot format.** Parked links depend on copyparty rejecting a NUL in `vp` before resolving the root volume.
 - **Keep volume source paths out of config lines.** The parser strips or expands characters that are legal in mount names.

@@ -8,6 +8,7 @@ import { sdk } from './sdk'
 import {
   mounts,
   sharedVolumeFolders,
+  sharedVolumeHistoryPath,
   sharedVolumeLink,
   sharedVolumeLinks,
   sharedVolumePath,
@@ -68,16 +69,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
   let hiddenByShares: string[] = []
 
   return sdk.Daemons.of(effects)
-    .addOneshot('share-links', {
+    .addOneshot('shared-volume-state', {
       subcontainer,
       exec: {
         fn: async (subcontainer, abort) => {
           const { stdout } = await subcontainer.execFail(
-            ['python3', '/assets/move-share-links.py'],
+            ['python3', '/assets/sync-volume-state.py'],
             {
               input: JSON.stringify(
                 Object.fromEntries(
-                  mounted.map(({ id, folder }) => [id, folder]),
+                  mounted.map(({ id, folder }) => [
+                    id,
+                    { folder, history: sharedVolumeHistoryPath(id) },
+                  ]),
                 ),
               ),
               timeout: null,
@@ -131,7 +135,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
               }
         },
       },
-      requires: ['share-links'],
+      requires: ['shared-volume-state'],
     })
     .addHealthCheck('shared-volumes', () =>
       grants.length

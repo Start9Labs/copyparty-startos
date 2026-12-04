@@ -1,4 +1,5 @@
 import { sdk } from './sdk'
+import { historyDir, sharedVolumeHistoryDir } from './utils'
 
 export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
   sdk.Backups.withOptions()
@@ -7,12 +8,10 @@ export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
     .addVolume('config', {
       options: {
         delete: true,
-        exclude: [
-          'hists/*/th',
-          'hists/*/ac',
-          'hists/shared-volumes/*/th',
-          'hists/shared-volumes/*/ac',
-        ],
+        exclude: [historyDir, sharedVolumeHistoryDir].flatMap((dir) => [
+          `${dir}/*/th`,
+          `${dir}/*/ac`,
+        ]),
       },
     }),
 )

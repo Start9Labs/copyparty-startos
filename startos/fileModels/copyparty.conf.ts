@@ -4,6 +4,8 @@ import {
   adminUsername,
   configPath,
   dataPath,
+  historyDir,
+  sharedVolumeHistoryPath,
   sharedVolumeLink,
   shareRoot,
 } from '../utils'
@@ -36,7 +38,7 @@ ${sharing ? `  shr: /${shareRoot}\n` : ''}  http-only
   e2ts
   ansi
   name: copyparty
-  hist: ${configPath}/hists/
+  hist: ${configPath}/${historyDir}/
   df: 4
 
 [accounts]
@@ -71,15 +73,17 @@ export function sharedVolumesConfText(
   volumes: { id: string; folder: string; readonly: boolean }[],
 ): string {
   return volumes
-    .map(
-      ({ id, folder, readonly }) => `[/${folder}]
+    .map(({ id, folder, readonly }) => {
+      const history = sharedVolumeHistoryPath(id)
+      return `[/${folder}]
   ${sharedVolumeLink(id)}
   accs:
     ${readonly ? 'r.a' : 'A'}: ${adminUsername}
   flags:
     nospawn
-    hist: ${configPath}/hists/shared-volumes/${id}
-`,
-    )
+    hist: ${history}
+    dbpath: ${history}
+`
+    })
     .join('\n')
 }

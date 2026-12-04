@@ -4,6 +4,10 @@ import { sdk } from './sdk'
 export const uiPort = 3923
 export const dataPath = '/w'
 export const configPath = '/cfg'
+export const historyDir = 'hists'
+export const sharedVolumeHistoryDir = `${historyDir}/shared-volumes`
+export const sharedVolumeHistoryPath = (id: string) =>
+  `${configPath}/${sharedVolumeHistoryDir}/${id}`
 
 export const adminUsername = 'admin'
 

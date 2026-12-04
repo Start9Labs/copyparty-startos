@@ -58,7 +58,7 @@ Only the admin account can browse shared volumes directly. **Public Access** doe
 
 A shared volume is not shown if its folder name conflicts with a file or folder you already have, or with the folder copyparty uses for share links. Change one of the names and restart copyparty. The **Shared Volumes** health check lists those conflicts and offline volumes.
 
-When you rename a volume in StartOS, its share links follow it to the new folder. If the volume goes offline or loses its grant, those links stop working until that same volume is served again.
+When you rename a volume in StartOS, its share links follow it to the new folder. To resume an unfinished upload after a rename, open the new folder and select the same file again. If the volume goes offline or loses its grant, its share links stop working until that same volume is served again.
 
 **Backups of copyparty do not include shared volumes.** Back them up separately in StartOS.
 
