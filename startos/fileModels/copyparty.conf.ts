@@ -85,6 +85,8 @@ export function sharedVolumesConfText(
     nospawn
     xvol
     xdev
+    no_readme
+    no_logues
     hist: ${history}
     dbpath: ${history}
 `

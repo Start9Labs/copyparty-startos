@@ -71,11 +71,11 @@ The config also sets `df: 4`, reserving 4 GiB on the data volume; uploads are re
 
 copyparty declares `sharedVolumes: true`, so the user can grant it StartOS shared volumes — internal folders, attached drives or network shares — read-only or read/write. Requires StartOS 0.4.3 or later.
 
-- **Mount.** Copyparty mounts granted volumes read-only or writable as granted at `/mnt/volumes/<volume name>`. `main` reads the grants with `.const()`, so granting, revoking, renaming or changing access restarts copyparty. An offline volume is skipped rather than failing the start.
+- **Mount.** Copyparty mounts granted volumes read-only or writable as granted at `/mnt/volumes/<volume name>`. `main` reads the grants with `.const()`, so granting, revoking, renaming or changing access restarts copyparty. The package skips an offline volume or one whose name is too long for the mountpoint rather than failing startup.
 - **Folder.** Each served volume appears at `/<volume name>`, beside the top-level folders of the `data` volume. Names containing a control character, `$`, `\`, two spaces before a `#`, leading or trailing whitespace, a leading `.`, or exactly `shares` use a cleaned-up name with the volume ID appended. If that alias collides with another grant's folder, it also gets a number.
 - **Shadowing.** A volume is not shown if its folder would hide a `data` entry or coincide with a custom share-link root. The `Shared Volumes` health check names it. Change one of the names and restart copyparty.
 - **Access.** Only `admin` gains direct access: `A` (everything) on a read/write grant, `r.a` (read, see dotfiles, admin views) on a read-only one. Public Access's anonymous read covers only the `data` volume. An explicit share link can grant access without sign-in. Custom accounts get no access by default; giving one access requires a separate volume definition with its own source and permissions.
-- **Symlinks.** Shared-volume sections set `xvol` and `xdev`. Other services with read/write access can place a symbolic link in a shared volume. copyparty does not follow one that leaves the volume's filesystem, so such a link can't expose `/cfg` (which holds the admin password) or the `data` volume, either to the admin or through a share link.
+- **Symlinks.** Shared-volume sections set `xvol` and `xdev` and disable automatic README and directory header/footer rendering. The flags are filesystem guards, not a security boundary.
 - **What read/write allows.** Admin can upload, overwrite, rename, move and delete files over the Web UI or WebDAV. A share link can allow uploads if its creator grants that permission. Other services granted the same volume see the changes immediately.
 - **Config.** The `shared-volume-state` oneshot writes `/etc/startos-shared-volumes.conf` in the container. The volume sections use `/run/copyparty-shared-volumes/<volume id>` symlinks to the canonical mounts. The filesystem paths in the config need no environment expansion.
 - **Index and unfinished uploads.** Both `hist` and `dbpath` are set to `/cfg/hists/shared-volumes/<volume id>`. The index, thumbnails and upload snapshot stay with the volume ID. At startup, the oneshot updates saved upload URLs in `up2k.snap` to the folder being served. `e2dsa` indexes and hashes every file on a newly granted volume; uploads to that volume wait until the scan finishes.
@@ -91,7 +91,7 @@ One model, bound to `/cfg/00-startos.conf`, and every value in it except three i
 
 copyparty's config is a bespoke format, not YAML, despite the modeline upstream puts in its examples — so the model is a `FileHelper.raw` with a hand-written renderer and parser rather than a schema over a standard encoding.
 
-**Enforced** — rewritten whenever the package writes the file: the global block (`http-only`, `xff-src`, `rproxy`, `xf-proto-fb`, `e2dsa`, `e2ts`, `ansi`, `name`, `hist`, `df`) and the single `/` volume pointing at `/w`, with `xvol` so a link in it never leads outside copyparty's volumes. A hand edit to any of them is discarded on the next action.
+**Enforced** — rewritten whenever the package writes the file: the global block (`http-only`, `xff-src`, `rproxy`, `xf-proto-fb`, `e2dsa`, `e2ts`, `ansi`, `name`, `hist`, `df`) and the single `/` volume pointing at `/w`, with `xvol` enabled. A hand edit to any of them is discarded on the next action.
 
 **Yours:** the admin password, through Set Admin Password, anonymous read, through Public Access, and share links (`shr`), through Share Links. The password is stored in this file in cleartext — copyparty hashes account passwords only when `--ah-alg` is set, and the package leaves it unset — so the file is as sensitive as the credential, and rotating it means re-running the action rather than editing the file.
 
@@ -181,7 +181,7 @@ The daemon's check, plus one for shared volumes.
 | `primary`        | "Web Interface"  | `GET /` on the local port, 2xx required                     |
 | `shared-volumes` | "Shared Volumes" | Present while any volume is granted; set once at each start |
 
-Once the Web Interface is ready, `shared-volumes` lists the folders selected for serving and fails if a grant is offline or its folder name conflicts with an existing entry.
+Once the Web Interface is ready, `shared-volumes` lists the folders selected for serving and fails if a grant is offline, its name is too long to mount, or its folder name conflicts with an existing entry.
 
 The status code carries the diagnosis, which is why the check asserts one rather than merely reaching the port. copyparty answers `/` with a login splash at 200 whether or not the caller is authenticated and whether or not public access is on, but returns **500** when it finds no `.conf` file in `/cfg` at all and trips its failsafe, denying every request rather than defaulting to open. A failing check therefore means the process is down, or up and refusing to serve — and the second case is recoverable by re-running Set Admin Password, which rewrites the config.
 

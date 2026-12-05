@@ -56,13 +56,15 @@ StartOS shared volumes let copyparty work with files that live outside it — a 
 
 Only the admin account can browse shared volumes directly. **Public Access** does not apply to them. You can still share selected files or folders through **Share Links**.
 
-A shared volume is not shown if its folder name conflicts with a file or folder you already have, or with the folder copyparty uses for share links. Change one of the names and restart copyparty. The **Shared Volumes** health check lists those conflicts and offline volumes.
+A shared volume is not shown if its folder name conflicts with a file or folder you already have, or with the folder copyparty uses for share links. Change one of the names and restart copyparty. The **Shared Volumes** health check lists those conflicts and offline volumes. If it says a volume name is too long, shorten the name in StartOS.
 
 When you rename a volume in StartOS, its share links follow it to the new folder. To resume an unfinished upload after a rename, open the new folder and select the same file again. If the volume goes offline or loses its grant, its share links stop working until that same volume is served again.
 
 **Backups of copyparty do not include shared volumes.** Back them up separately in StartOS.
 
 Avoid defining a folder in a custom `.conf` file with the same name as a shared volume: copyparty refuses to start when two folders share a name.
+
+On shared volumes, open README files directly; copyparty does not render them in the folder listing.
 
 The first time you add a large volume, copyparty indexes every file in it. On a big network share this can take a long time, and uploads to that volume wait until it finishes.
 
