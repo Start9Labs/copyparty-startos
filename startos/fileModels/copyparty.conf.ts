@@ -47,7 +47,9 @@ ${accounts}
   ${dataPath}
   accs:
     A: ${adminUsername}
-${anonymous}`
+${anonymous}  flags:
+    xvol
+`
 }
 
 function fromFile(raw: string): unknown {
@@ -81,6 +83,8 @@ export function sharedVolumesConfText(
     ${readonly ? 'r.a' : 'A'}: ${adminUsername}
   flags:
     nospawn
+    xvol
+    xdev
     hist: ${history}
     dbpath: ${history}
 `
