@@ -6,6 +6,10 @@ const dict = {
   'Web Interface': 1,
   'The web interface is ready': 2,
   'The web interface is not ready': 3,
+  'Shared Volumes': 22,
+  'Not available: ${names}': 23,
+  'Not shown, because copyparty already has a folder of the same name: ${names}': 24,
+  'Shown as ${folders}': 25,
 
   // interfaces.ts
   'Web UI': 4,
@@ -23,7 +27,7 @@ const dict = {
   'Public Access': 12,
   'Choose whether visitors can browse and download your files without signing in': 13,
   'Allow Public Downloads': 14,
-  'When enabled, anyone who can reach copyparty may browse and download your files without signing in. Uploading, renaming, and deleting always require the admin password.': 15,
+  'When enabled, anyone who can reach copyparty may browse and download files from its own storage without signing in. This setting does not apply to StartOS shared volumes.': 15,
 
   // actions/setSharing.ts
   'Share Links': 18,

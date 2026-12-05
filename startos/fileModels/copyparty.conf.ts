@@ -1,6 +1,14 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
-import { adminUsername, configPath, dataPath } from '../utils'
+import {
+  adminUsername,
+  configPath,
+  dataPath,
+  historyDir,
+  sharedVolumeHistoryPath,
+  sharedVolumeLink,
+  shareRoot,
+} from '../utils'
 
 const shape = z.looseObject({
   adminPassword: z.string().nullable().catch(null),
@@ -22,7 +30,7 @@ function toFile({ adminPassword, publicRead, sharing }: Config): string {
 # To add your own settings, create another .conf file in this directory.
 
 [global]
-${sharing ? '  shr: /shares\n' : ''}  http-only
+${sharing ? `  shr: /${shareRoot}\n` : ''}  http-only
   xff-src: 127.0.0.0/8, ::1/128, 10.0.3.1/32, fd00:3::1/128
   rproxy: -1
   xf-proto-fb: http
@@ -30,7 +38,7 @@ ${sharing ? '  shr: /shares\n' : ''}  http-only
   e2ts
   ansi
   name: copyparty
-  hist: ${configPath}/hists/
+  hist: ${configPath}/${historyDir}/
   df: 4
 
 [accounts]
@@ -39,7 +47,9 @@ ${accounts}
   ${dataPath}
   accs:
     A: ${adminUsername}
-${anonymous}`
+${anonymous}  flags:
+    xvol
+`
 }
 
 function fromFile(raw: string): unknown {
@@ -60,3 +70,24 @@ export const copypartyConf = FileHelper.raw(
   fromFile,
   (data) => shape.parse(data),
 )
+
+export function sharedVolumesConfText(
+  volumes: { id: string; folder: string; readonly: boolean }[],
+): string {
+  return volumes
+    .map(({ id, folder, readonly }) => {
+      const history = sharedVolumeHistoryPath(id)
+      return `[/${folder}]
+  ${sharedVolumeLink(id)}
+  accs:
+    ${readonly ? 'r.a' : 'A'}: ${adminUsername}
+  flags:
+    nospawn
+    xvol
+    xdev
+    hist: ${history}
+    dbpath: ${history}
+`
+    })
+    .join('\n')
+}
