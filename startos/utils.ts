@@ -1,4 +1,5 @@
 import { T } from '@start9labs/start-sdk'
+import { Buffer } from 'node:buffer'
 import { sdk } from './sdk'
 
 export const uiPort = 3923
@@ -13,8 +14,9 @@ export const adminUsername = 'admin'
 
 export const shareRoot = 'shares'
 
-/** Other packages mount the same volume at the same path. */
-export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
+/** The canonical mountpoint, or null if the name exceeds Linux's filename limit. */
+export const sharedVolumePath = (name: string) =>
+  Buffer.byteLength(name, 'utf8') <= 255 ? `/mnt/volumes/${name}` : null
 
 export const sharedVolumesConf = '/etc/startos-shared-volumes.conf'
 export const sharedVolumeLinks = '/run/copyparty-shared-volumes'

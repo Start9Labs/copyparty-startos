@@ -10,6 +10,7 @@ const dict = {
   'Not available: ${names}': 23,
   'Not shown, because copyparty already has a folder of the same name: ${names}': 24,
   'Shown as ${folders}': 25,
+  'Not shown, volume name too long: ${names}': 26,
 
   // interfaces.ts
   'Web UI': 4,

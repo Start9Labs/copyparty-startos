@@ -27,6 +27,7 @@ export default {
     23: 'No disponibles: ${names}',
     24: 'No se muestran porque copyparty ya tiene una carpeta con el mismo nombre: ${names}',
     25: 'Se muestran como ${folders}',
+    26: 'No se muestran porque el nombre del volumen es demasiado largo: ${names}',
   },
   de_DE: {
     0: 'copyparty wird gestartet',
@@ -54,6 +55,7 @@ export default {
     23: 'Nicht verfügbar: ${names}',
     24: 'Nicht angezeigt, weil copyparty bereits einen Ordner mit demselben Namen hat: ${names}',
     25: 'Angezeigt als ${folders}',
+    26: 'Nicht angezeigt, weil der Volume-Name zu lang ist: ${names}',
   },
   pl_PL: {
     0: 'Uruchamianie copyparty',
@@ -81,6 +83,7 @@ export default {
     23: 'Niedostępne: ${names}',
     24: 'Niewidoczne, ponieważ copyparty ma już folder o tej samej nazwie: ${names}',
     25: 'Widoczne jako ${folders}',
+    26: 'Niewidoczne, ponieważ nazwa woluminu jest zbyt długa: ${names}',
   },
   fr_FR: {
     0: 'Démarrage de copyparty',
@@ -108,5 +111,6 @@ export default {
     23: 'Indisponibles : ${names}',
     24: 'Non affichés, car copyparty possède déjà un dossier du même nom : ${names}',
     25: 'Affichés comme ${folders}',
+    26: 'Non affichés, car le nom du volume est trop long : ${names}',
   },
 } satisfies Record<string, LangDict>

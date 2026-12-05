@@ -36,32 +36,35 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const dataEntries = new Set(
     folders.length ? await readdir(sdk.volumes.data.path) : [],
   )
-  const mounted: typeof folders = []
+  const mounted: ((typeof folders)[number] & { mountpoint: string })[] = []
   const offline: string[] = []
+  const namesTooLong: string[] = []
   const shadowing: string[] = []
   for (const volume of folders) {
+    const mountpoint = sharedVolumePath(volume.name)
+    if (mountpoint === null) {
+      namesTooLong.push(volume.name)
+      continue
+    }
     if (dataEntries.has(volume.folder)) {
       shadowing.push(volume.name)
       continue
     }
     const outcome = await subcontainer.tryMountSharedVolume({
       id: volume.id,
-      mountpoint: sharedVolumePath(volume.name),
+      mountpoint,
       readonly: volume.readonly,
     })
     if (outcome.kind === 'unavailable') offline.push(volume.name)
-    else mounted.push(volume)
+    else mounted.push({ ...volume, mountpoint })
   }
 
   if (mounted.length) {
     await mkdir(await subcontainer.subpath(sharedVolumeLinks), {
       recursive: true,
     })
-    for (const { id, name } of mounted) {
-      await symlink(
-        sharedVolumePath(name),
-        await subcontainer.subpath(sharedVolumeLink(id)),
-      )
+    for (const { id, mountpoint } of mounted) {
+      await symlink(mountpoint, await subcontainer.subpath(sharedVolumeLink(id)))
     }
   }
 
@@ -144,11 +147,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
               display: i18n('Shared Volumes'),
               gracePeriod: 0,
               // Reports the startup selection, not ongoing reachability.
-              trigger: async function* () {
-                yield
-              },
+              trigger: sdk.trigger.onceTrigger,
               fn: () =>
-                sharedVolumesHealth(served, offline, [
+                sharedVolumesHealth(served, offline, namesTooLong, [
                   ...shadowing,
                   ...hiddenByShares,
                 ]),
@@ -162,11 +163,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
 function sharedVolumesHealth(
   served: { folder: string }[],
   offline: string[],
+  namesTooLong: string[],
   shadowing: string[],
 ) {
   const problems = [
     offline.length &&
       i18n('Not available: ${names}', { names: offline.join(', ') }),
+    namesTooLong.length &&
+      i18n('Not shown, volume name too long: ${names}', {
+        names: namesTooLong.join(', '),
+      }),
     shadowing.length &&
       i18n(
         'Not shown, because copyparty already has a folder of the same name: ${names}',

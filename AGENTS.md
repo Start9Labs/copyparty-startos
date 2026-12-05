@@ -38,4 +38,4 @@ verified, tried, and decided belongs in the commit message and the PR body.
 - **After changing the renderer in `startos/fileModels/copyparty.conf.ts`, read copyparty's startup log** — it prints the volume and permission table it parsed from the generated config.
 - **When bumping the image, check `assets/sync-volume-state.py` against its config parser, shares schema and upload snapshot format.** Parked links depend on copyparty rejecting a NUL in `vp` before resolving the root volume.
 - **Keep volume source paths out of config lines.** The parser strips or expands characters that are legal in mount names.
-- **Keep `xvol` and `xdev` on every generated shared-volume section.** Another service with a read/write grant can plant a symlink, and without both flags copyparty serves `/cfg` and `/w` through it, including to share links.
+- **Keep `no_readme` and `no_logues` on generated shared-volume sections.** Automatic embedding bypasses the filesystem guards.
