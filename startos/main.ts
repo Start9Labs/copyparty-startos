@@ -64,7 +64,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       recursive: true,
     })
     for (const { id, mountpoint } of mounted) {
-      await symlink(mountpoint, await subcontainer.subpath(sharedVolumeLink(id)))
+      await symlink(
+        mountpoint,
+        await subcontainer.subpath(sharedVolumeLink(id)),
+      )
     }
   }
 
