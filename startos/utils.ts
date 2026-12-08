@@ -54,13 +54,13 @@ export const randomPassword = {
 
 export const mounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'data',
+    volume: sdk.volumes.data,
     subpath: null,
     mountpoint: dataPath,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'config',
+    volume: sdk.volumes.config,
     subpath: null,
     mountpoint: configPath,
     readonly: false,
