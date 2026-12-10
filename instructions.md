@@ -66,7 +66,7 @@ When you rename a volume in StartOS, its folder in copyparty is renamed too. To 
 
 Avoid defining a folder in a custom `.conf` file with the same name as a shared volume: copyparty refuses to start when two folders share a name.
 
-On shared volumes, open README files directly; copyparty does not render them in the folder listing.
+On shared volumes, copyparty opens HTML, SVG and Markdown as files instead of rendering them as pages. Open README files directly; folder listings do not embed them.
 
 The first time you add a large volume, copyparty indexes every file in it. On a big network share this can take a long time, and uploads to that volume wait until it finishes.
 

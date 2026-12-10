@@ -72,8 +72,8 @@ export const copypartyConf = FileHelper.raw(
 )
 
 /**
- * Shared volumes never allow delete, move or share links. Other services write
- * the tree, and copyparty enforces no root guard or symlink boundary.
+ * Shared volumes must not allow replacement, deletion, moves or share links.
+ * Shared files must not execute scripts in copyparty's origin.
  */
 export function sharedVolumesConfText(
   volumes: { id: string; folder: string; readonly: boolean }[],
@@ -89,8 +89,11 @@ export function sharedVolumesConfText(
     nospawn
     xvol
     xdev
+    nohtml
     no_readme
     no_logues
+    rw_edit:
+    apnd_who: no
     shr_who: no
     hist: ${history}
     dbpath: ${history}
