@@ -74,6 +74,7 @@ export const copypartyConf = FileHelper.raw(
 /**
  * Shared volumes must not allow deletion, moves, edits, appends, unpost or
  * share links, and must not execute shared files in copyparty's origin.
+ * Copyparty does not coordinate upload destinations with other services.
  */
 export function sharedVolumesConfText(
   volumes: { id: string; folder: string; readonly: boolean }[],
@@ -96,6 +97,8 @@ export function sharedVolumesConfText(
     apnd_who: no
     shr_who: no
     no_db_ip
+    u2abort: 0
+    xbd: c,/bin/false
     hist: ${history}
     dbpath: ${history}
 `

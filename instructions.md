@@ -52,9 +52,9 @@ If you previously enabled sharing in a custom `.conf` file, remove its `shr:` op
 StartOS shared volumes let copyparty work with files that live outside it — a folder other services also use, an external drive, or a network share. Give copyparty access to a volume under **Shared Volumes** in StartOS, choosing read-only or read/write, and copyparty restarts with the volume as a folder of the same name at the top of its file list. (Some names, including those starting with `.` or exactly `shares`, use a cleaned-up name with the volume's ID added.)
 
 - **Read-only** lets you browse, search, stream and download the files.
-- **Read/write** also lets you upload new files, from the web interface or a network drive. They go into the volume itself, so every other service with access to it sees them. Uploading a file with the same name as one already there keeps both: the new one gets a different name.
+- **Read/write** also lets you upload files from the web interface or a network drive. An upload usually gets a different name if the name is already taken. A network drive can fill a recently created empty file at the same name. Don't write to the same path from another service while copyparty is uploading it.
 
-copyparty can't delete, rename, move or edit anything in a shared volume, or undo an upload there. Other services can write to a shared volume, and these limits keep copyparty from wiping a volume or exposing files outside it. Manage those files from another service or device with access to the volume.
+Copyparty does not allow deleting, renaming, moving, editing or undoing uploads in a shared volume. Manage those files from another service or device with access to the volume.
 
 Only the admin account can open shared volumes. **Public Access** does not apply to them, and **Share Links** can't share anything inside them.
 
