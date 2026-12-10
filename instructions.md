@@ -41,11 +41,34 @@ Sign in with `admin` and your admin password.
 
 **Set Admin Password** — generates a new random password. Use it the first time, and any time you want to rotate the credential. Once a password exists, StartOS asks you to confirm before replacing it. The old password stops working after copyparty restarts. Existing signed-in browser sessions remain active.
 
-**Public Access** — off by default. Turn it on and anyone who can reach your copyparty address can browse and download your files without signing in. Uploading, renaming, and deleting still require the admin password. Turn it on if you want to hand out links to people; leave it off if this is only for you.
+**Public Access** — off by default. Turn it on to let anyone who can reach your copyparty address browse and download files from its own storage without signing in. This setting does not apply to shared volumes.
 
 **Share Links** — off by default. Turn it on to share particular files or folders without opening up everything: in the web interface, select what you want (or open a folder) and click **share** at the bottom right. Each link can have a password, an expiry, and permission for visitors to upload, and anyone with the link can open it without signing in. Turning the action off disables every link; turning it back on restores them.
 
 If you previously enabled sharing in a custom `.conf` file, remove its `shr:` option before using **Share Links**. Otherwise sharing stays enabled even when the action is off, and the form does not show that custom setting.
+
+### Shared volumes
+
+StartOS shared volumes let copyparty work with files that live outside it — a folder other services also use, an external drive, or a network share. Give copyparty access to a volume under **Shared Volumes** in StartOS, choosing read-only or read/write, and copyparty restarts with the volume as a folder of the same name at the top of its file list. (Some names, including those starting with `.` or exactly `shares`, use a cleaned-up name with the volume's ID added.)
+
+- **Read-only** lets you browse, search, stream and download the files.
+- **Read/write** also lets you upload files from the web interface or a network drive. An upload usually gets a different name if the name is already taken. A network drive can fill a recently created empty file at the same name. Don't write to the same path from another service while copyparty is uploading it.
+
+Copyparty does not allow deleting, renaming, moving, editing or undoing uploads in a shared volume. Manage those files from another service or device with access to the volume.
+
+Only the admin account can open shared volumes. **Public Access** does not apply to them, and **Share Links** can't share anything inside them.
+
+A shared volume is not shown if its folder name conflicts with a file or folder you already have, or with the folder copyparty uses for share links. Change one of the names and restart copyparty. The **Shared Volumes** health check lists those conflicts and offline volumes. If it says a volume name is too long, shorten the name in StartOS.
+
+When you rename a volume in StartOS, its folder in copyparty is renamed too. To resume an unfinished upload after a rename, open the new folder and select the same file again.
+
+**Backups of copyparty do not include shared volumes.** Back them up separately in StartOS.
+
+Avoid defining a folder in a custom `.conf` file with the same name as a shared volume: copyparty refuses to start when two folders share a name.
+
+On shared volumes, copyparty opens HTML, SVG and Markdown as files instead of rendering them as pages. Open README files directly; folder listings do not embed them.
+
+The first time you add a large volume, copyparty indexes every file in it. On a big network share this can take a long time, and uploads to that volume wait until it finishes.
 
 ### Custom settings and more accounts
 
