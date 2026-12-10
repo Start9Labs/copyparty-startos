@@ -52,13 +52,15 @@ If you previously enabled sharing in a custom `.conf` file, remove its `shr:` op
 StartOS shared volumes let copyparty work with files that live outside it — a folder other services also use, an external drive, or a network share. Give copyparty access to a volume under **Shared Volumes** in StartOS, choosing read-only or read/write, and copyparty restarts with the volume as a folder of the same name at the top of its file list. (Some names, including those starting with `.` or exactly `shares`, use a cleaned-up name with the volume's ID added.)
 
 - **Read-only** lets you browse, search, stream and download the files.
-- **Read/write** also lets you upload, rename, move and delete them, from the web interface, a network drive, or a share link you created with upload permission. These changes happen to the volume itself, so every other service with access to it sees them.
+- **Read/write** also lets you upload new files, from the web interface or a network drive. They go into the volume itself, so every other service with access to it sees them. Uploading a file with the same name as one already there keeps both: the new one gets a different name.
 
-Only the admin account can browse shared volumes directly. **Public Access** does not apply to them. You can still share selected files or folders through **Share Links**.
+copyparty can't delete, rename or move anything in a shared volume. Other services can write to a shared volume, and these limits keep copyparty from wiping a volume or exposing files outside it. Manage those files from another service or device with access to the volume.
+
+Only the admin account can open shared volumes. **Public Access** does not apply to them, and **Share Links** can't share anything inside them.
 
 A shared volume is not shown if its folder name conflicts with a file or folder you already have, or with the folder copyparty uses for share links. Change one of the names and restart copyparty. The **Shared Volumes** health check lists those conflicts and offline volumes. If it says a volume name is too long, shorten the name in StartOS.
 
-When you rename a volume in StartOS, its share links follow it to the new folder. To resume an unfinished upload after a rename, open the new folder and select the same file again. If the volume goes offline or loses its grant, its share links stop working until that same volume is served again.
+When you rename a volume in StartOS, its folder in copyparty is renamed too. To resume an unfinished upload after a rename, open the new folder and select the same file again.
 
 **Backups of copyparty do not include shared volumes.** Back them up separately in StartOS.
 

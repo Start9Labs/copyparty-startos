@@ -71,6 +71,10 @@ export const copypartyConf = FileHelper.raw(
   (data) => shape.parse(data),
 )
 
+/**
+ * Shared volumes never allow delete, move or share links. Other services write
+ * the tree, and copyparty enforces no root guard or symlink boundary.
+ */
 export function sharedVolumesConfText(
   volumes: { id: string; folder: string; readonly: boolean }[],
 ): string {
@@ -80,13 +84,14 @@ export function sharedVolumesConfText(
       return `[/${folder}]
   ${sharedVolumeLink(id)}
   accs:
-    ${readonly ? 'r.a' : 'A'}: ${adminUsername}
+    ${readonly ? 'r.a' : 'rw.a'}: ${adminUsername}
   flags:
     nospawn
     xvol
     xdev
     no_readme
     no_logues
+    shr_who: no
     hist: ${history}
     dbpath: ${history}
 `

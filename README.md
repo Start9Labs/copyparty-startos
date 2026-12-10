@@ -74,12 +74,12 @@ copyparty declares `sharedVolumes: true`, so the user can grant it StartOS share
 - **Mount.** Copyparty mounts granted volumes read-only or writable as granted at `/mnt/volumes/<volume name>`. `main` reads the grants with `.const()`, so granting, revoking, renaming or changing access restarts copyparty. The package skips an offline volume or one whose name is too long for the mountpoint rather than failing startup.
 - **Folder.** Each served volume appears at `/<volume name>`, beside the top-level folders of the `data` volume. Names containing a control character, `$`, `\`, two spaces before a `#`, leading or trailing whitespace, a leading `.`, or exactly `shares` use a cleaned-up name with the volume ID appended. If that alias collides with another grant's folder, it also gets a number.
 - **Shadowing.** A volume is not shown if its folder would hide a `data` entry or coincide with a custom share-link root. The `Shared Volumes` health check names it. Change one of the names and restart copyparty.
-- **Access.** Only `admin` gains direct access: `A` (everything) on a read/write grant, `r.a` (read, see dotfiles, admin views) on a read-only one. Public Access's anonymous read covers only the `data` volume. An explicit share link can grant access without sign-in. Custom accounts get no access by default; giving one access requires a separate volume definition with its own source and permissions.
-- **Symlinks.** Shared-volume sections set `xvol` and `xdev` and disable automatic README and directory header/footer rendering. The flags are filesystem guards, not a security boundary.
-- **What read/write allows.** Admin can upload, overwrite, rename, move and delete files over the Web UI or WebDAV. A share link can allow uploads if its creator grants that permission. Other services granted the same volume see the changes immediately.
+- **Access.** Only `admin` gains access: `rw.a` (read, upload, see dotfiles, admin views) on a read/write grant, `r.a` on a read-only one. No grant includes delete or move. Public Access's anonymous read covers only the `data` volume. Every shared-volume section sets `shr_who: no`, so no share link can be created into a shared volume, and a share of a `data` folder never reaches one. Custom accounts get no access by default; giving one access requires a separate volume definition with its own source and permissions.
+- **Why delete, move and share links are off.** Another service with a read/write grant controls what is in the volume. copyparty deletes a folder's contents before it tries to remove the folder, so deleting a volume's top folder would empty the volume, and it has no option that refuses symlinks, so a planted link could reach `/cfg` (the admin password) or `/w`. Without delete, move or share links, neither can reach anyone but the admin. Shared-volume sections also set `xvol`, `xdev`, `no_readme` and `no_logues`, which stop the admin's direct reads and automatic README and header/footer rendering from following such a link. These flags are filesystem guards, not a security boundary.
+- **What read/write allows.** Admin can upload new files over the Web UI or WebDAV. Uploading a file that already exists saves the upload under a new name and leaves the original in place. Deleting, renaming and moving through copyparty are refused; other services and devices with access to the volume can still do them. Other services granted the same volume see uploads immediately.
 - **Config.** The `shared-volume-state` oneshot writes `/etc/startos-shared-volumes.conf` in the container. The volume sections use `/run/copyparty-shared-volumes/<volume id>` symlinks to the canonical mounts. The filesystem paths in the config need no environment expansion.
 - **Index and unfinished uploads.** Both `hist` and `dbpath` are set to `/cfg/hists/shared-volumes/<volume id>`. The index, thumbnails and upload snapshot stay with the volume ID. At startup, the oneshot updates saved upload URLs in `up2k.snap` to the folder being served. `e2dsa` indexes and hashes every file on a newly granted volume; uploads to that volume wait until the scan finishes.
-- **Renames and share links.** Before serving share links, the oneshot updates them and their folder-to-volume assignments in one transaction in copyparty's configured share database. Links follow the same volume ID on rename and cannot resolve while that volume is offline, hidden or revoked. A link to deleted `data` files stays disabled if a new shared volume takes the old folder name.
+- **Stored share links.** Before serving share links, the oneshot records each shared volume's folder against its ID in copyparty's configured share database and, in the same transaction, moves any stored link into a shared volume to `.startos-unmounted\0/<id>/…`, which copyparty refuses. Such links exist only if created by an earlier build or a custom config. A link to deleted `data` files is moved to `.startos-detached\0/…` if a new shared volume takes the old folder name.
 
 ## File Models
 
@@ -157,7 +157,7 @@ Turns copyparty's share links on or off. On, a signed-in user can create a link 
 
 - **What it changes:** `shr: /shares` in the `[global]` block, present when on. copyparty serves every share under that virtual folder and keeps them in `/cfg/copyparty/shares.db`, on the backed-up config volume, so links survive turning the action off and on again and a restore.
 - **Custom config:** remove any `shr:` option from other `.conf` files before using this action. It manages only `00-startos.conf`; a `shr:` option in a custom file keeps sharing enabled when the action is off and is not reflected in the form.
-- **Who can share:** copyparty's default `shr-who: auth`, any signed-in account — in practice `admin`, plus any account a custom config adds with access to a volume of its own.
+- **Who can share:** copyparty's default `shr-who: auth`, any signed-in account — in practice `admin`, plus any account a custom config adds with access to a volume of its own. Never from a shared volume: those sections set `shr_who: no`.
 - **Availability:** any status.
 - **Cost:** seconds, then a restart.
 - **Repeat safety:** idempotent and reversible; the form is pre-filled with the current value. A hand-added `shr:` line in `00-startos.conf` reads as on.
@@ -197,7 +197,7 @@ Both volumes are copied wholesale — there is no database to dump, since copypa
 
 Note the size implication: `data` is the whole file tree, so the backup is as large as what you have stored.
 
-**Shared volumes are not in copyparty's backup.** Back them up separately in StartOS. The service backup keeps their search index and the default share database. Restoring a shared volume creates a new volume ID; regranting the restored volume does not reactivate the old share links.
+**Shared volumes are not in copyparty's backup.** Back them up separately in StartOS. The service backup keeps their search index and the default share database. Restoring a shared volume creates a new volume ID.
 
 ## Limitations and Differences
 
@@ -206,7 +206,7 @@ Note the size implication: `data` is the whole file tree, so the backup is as la
 3. **Uploads are refused when the data volume has less than 4 GiB free**, and are briefly refused at every startup while the index scan runs. Both come from settings the package turns on (`df`, `-e2dsa`/`-e2ts`) that upstream leaves off.
 4. **The `admin` account is the only one the package manages.** Accounts added through a custom config are outside its reach: it will not create, rotate or report on them, and they can't be granted access to `[/]`, which only `00-startos.conf` declares.
 5. **No riscv64 build.** x86_64 and aarch64 only.
-6. **Shared volumes are admin-only by default.** Public Access does not apply to them; see [Shared Volumes](#shared-volumes).
+6. **Shared volumes are admin-only, with no delete, move or share links.** Public Access and custom accounts don't reach them, and copyparty can only add files to them; see [Shared Volumes](#shared-volumes).
 
 ---
 

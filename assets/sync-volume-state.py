@@ -31,20 +31,16 @@ def share_settings():
     return args
 
 
-def target(vpath, owners, folders, served):
-    if vpath.startswith(PARKED):
-        volume_id, sep, rest = vpath[len(PARKED) :].partition("/")
-        return folders[volume_id] + sep + rest if volume_id in folders else vpath
-    if relchk(vpath):
+def target(vpath, owners, served):
+    if vpath.startswith(PARKED) or relchk(vpath):
         return vpath
 
     normalized = undot(vpath)
     first, sep, rest = normalized.partition("/")
     owner = owners.get(first)
-    if owner is None:
-        return DETACHED + normalized if first in served else vpath
-    folder = folders.get(owner, PARKED + owner)
-    return folder + sep + rest if folder != first else vpath
+    if owner is not None:
+        return PARKED + owner + sep + rest
+    return DETACHED + normalized if first in served else vpath
 
 
 def reconcile(db_path, folders):
@@ -55,13 +51,10 @@ def reconcile(db_path, folders):
             "(id text primary key, folder text not null unique)"
         )
         previous = dict(db.execute("select id, folder from startos_share_folders"))
-        if previous == folders:
-            return
-
         owners = {folder: volume_id for volume_id, folder in previous.items()}
         served = set(folders.values())
         for rowid, vpath in db.execute("select rowid, vp from sh").fetchall():
-            new = target(vpath, owners, folders, served)
+            new = target(vpath, owners, served)
             if new != vpath:
                 db.execute("update sh set vp = ? where rowid = ?", (new, rowid))
 
